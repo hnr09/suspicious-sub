@@ -1,0 +1,11 @@
+{
+  "name": "suspicious-sub",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "수상한 잠수함 — 승무원 사이에 숨은 배신자를 찾는 온라인 추리 게임",
+  "scripts": {
+    "dev": "python3 -m http.server 5180",
+    "test": "node --test tests/*.test.js"
+  }
+}
