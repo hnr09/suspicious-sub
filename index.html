@@ -6,9 +6,12 @@
   <meta name="theme-color" content="#05080c" />
   <title>수상한 잠수함</title>
   <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+  </script>
 </head>
 <body>
-  <canvas id="cv"></canvas>
+  <canvas id="cv" style="image-rendering: pixelated"></canvas>
   <div id="stickzone"><div id="stick"><i></i></div></div>
   <div id="hud" hidden></div>
   <div id="overlay"></div>

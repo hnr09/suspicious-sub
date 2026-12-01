@@ -1,5 +1,4 @@
 // 앱 컨트롤러: 화면 전환, HUD, 회의/투표, 배터리 절약, 온라인 연결.
-import { createRenderer } from './render.js';
 import { createInput } from './input.js';
 import { openTask } from './tasks.js';
 import { moveWithCollision, STATIONS, BUTTON, LIGHTS_PANEL, tileCenter, roomAt } from '../core/map.js';
@@ -15,7 +14,17 @@ const params = new URLSearchParams(location.search);
 const canvas = $('#cv');
 const overlay = $('#overlay');
 const hud = $('#hud');
-const renderer = createRenderer(canvas);
+// 그래픽: 3D(기본) / 2D. 홈 화면에서 바꾸면 저장하고 새로고침한다. WebGL이 안 되면 2D로.
+const viewMode = params.get('view') || store.get('ss-view', '3d');
+let renderer;
+try {
+  renderer = viewMode === '2d' ? (await import('./render.js')).createRenderer(canvas) : (await import('./render3d.js')).createRenderer(canvas);
+} catch (e) {
+  console.warn('3D를 쓸 수 없어 2D로 전환', e);
+  const fresh = canvas.cloneNode();
+  canvas.replaceWith(fresh);
+  renderer = (await import('./render.js')).createRenderer(fresh);
+}
 const input = createInput($('#stick'));
 
 let session = null;
@@ -129,7 +138,7 @@ function renderHome(error = '') {
         <li>죽으면 유령이 되어 남은 임무를 계속할 수 있다.</li>
       </ul>
     </details>
-    ${batteryButton()}
+    <div class="row">${batteryButton()}<button class="link" data-a="view">🎨 그래픽: ${viewMode === '2d' ? '2D' : '3D'} (바꾸기)</button></div>
   </div>`;
 }
 
@@ -315,6 +324,7 @@ document.addEventListener('click', (e) => {
     overlay.dataset.html = '';
     return view ? updateUI(true) : renderHome();
   }
+  if (a === 'view') { store.set('ss-view', viewMode === '2d' ? '3d' : '2d'); const u = new URL(location.href); u.searchParams.delete('view'); location.href = u.toString(); return; }
   if (a === 'copy') { navigator.clipboard?.writeText(b.dataset.text).then(() => showToast('초대 링크를 복사했다'), () => showToast(b.dataset.text)); return; }
   if (a === 'color') return act({ a: 'color', color: Number(b.dataset.v) });
   if (a === 'start') return act({ a: 'start' });
@@ -369,7 +379,7 @@ function frame(now) {
   const minGap = saver() ? 1000 / 30 - 2 : 0;
   if (now - lastFrame < minGap) return;
   lastFrame = now;
-  const dt = Math.min(0.1, (now - lastT) / 1000);
+  const dt = Math.min(0.25, (now - lastT) / 1000); // 느린 기기에서도 이동 속도는 같게
   lastT = now;
   const playing = view && view.phase === 'play';
   // 내 이동
